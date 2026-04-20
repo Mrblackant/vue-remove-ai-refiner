@@ -1,0 +1,13 @@
+[
+  {
+    "path": "src/views/B.vue",
+    "suffix": ".vue",
+    "role": "business-ui",
+    "priority": "P0",
+    "score": 9,
+    "reasons": [
+      "page-level vue file",
+      "inside high-signal business directory"
+    ]
+  }
+]

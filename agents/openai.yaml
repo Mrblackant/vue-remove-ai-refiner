@@ -1,3 +1,2 @@
 interface:
-  display_name: "Vue Remove AI Refiner"
-  short_description: "plan and apply safe readability refactors for vue business code"
+  display_name: "Vue Business Code Refiner"

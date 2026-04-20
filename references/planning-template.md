@@ -1,56 +1,35 @@
-# Planning template
+# Planning Template
 
-Use this template when the user requests a detailed implementation plan.
+Use this exact structure when producing the detailed plan.
+
+# Style-Driven Refactor Plan
 
 ## Project overview
-- Stack summary:
-- Business-code hotspots:
-- Recommended execution mode:
-- Main risks:
+- target stack summary
+- learned profile summary
+- compatibility level
+- planning scope
 
-## Priority buckets
-### P0
-- file:
-- reason:
-
-### P1
-- file:
-- reason:
-
-### P2
-- file:
-- reason:
-
-### P3
-- file:
-- reason:
+## Priority summary
+- P0
+- P1
+- P2
+- P3
 
 ## Per-file plan
-### [path]
-- Role:
-- Risk level:
-- Why this file matters:
-- Current issues:
-  - naming:
-  - structure:
-  - template:
-  - reactive flow:
-  - comments:
-  - consistency:
-- Refactor goals:
-- Concrete actions:
-  1.
-  2.
-  3.
-- Validation checkpoints:
-  - render
-  - interactions
-  - requests
-  - state updates
-- Deferred or prohibited changes:
+For each file, use this structure:
 
-## Cross-file conventions to preserve
-- 
+### [file path]
+- role:
+- risk:
+- priority:
+- current issues:
+- applicable learned rules:
+- rules intentionally not transferred:
+- rewrite actions:
+- style-fit target:
+- validation checklist:
 
-## Deferred items
-- 
+## Global risk notes
+
+## Suggested execution order

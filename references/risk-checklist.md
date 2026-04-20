@@ -1,26 +1,23 @@
-# Risk checklist
+# Risk Checklist
 
-Review these before editing and again before finalizing results.
+## Functional safety
+- page opens correctly
+- query/reset/submit flows still work
+- dialogs still open and close correctly
+- table refresh behavior unchanged
+- route params still propagate
+- props/emits contracts unchanged
+- request payload shape unchanged
 
-## Behavior safety
-- Did any prop or emit name change?
-- Did any route path, query, or param handling change?
-- Did any request payload or response mapping change?
-- Did any store state key or action meaning change?
-- Did any visibility or disabled condition change beyond readability extraction?
+## Reactive safety
+- watch side effects still fire at the right times
+- computed dependencies unchanged
+- lifecycle ordering unchanged where relevant
+- loading flags still reset correctly
 
-## Vue-specific safety
-- Did reactivity survive renaming and extraction?
-- Did any watch source or dependency change?
-- Did computed values preserve null/undefined behavior?
-- Did lifecycle code stay in a safe order?
-
-## Template safety
-- Did `v-if` / `v-else-if` order stay equivalent?
-- Did key bindings or loop scopes remain the same?
-- Did click handlers preserve arguments and `this` semantics?
-
-## Review output
-- Is every file summary explicit about why the change is safe?
-- Are deferred items called out clearly?
-- Are manual smoke-test points included?
+## Style-fit review
+- naming matches the learned profile
+- template complexity reduced in profile-consistent ways
+- comments match profile density and intent
+- CSS/SCSS block ordering and nesting fit the profile
+- helper extraction level fits the profile

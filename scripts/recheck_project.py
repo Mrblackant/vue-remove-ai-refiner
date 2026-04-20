@@ -1,47 +1,68 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
-IGNORE_DIRS = {"node_modules", "dist", "coverage", ".git", ".idea", ".vscode", "build", "scripts"}
-TARGET_SUFFIXES = {".vue", ".js", ".ts", ".jsx", ".tsx"}
 
-
-def read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8", errors="ignore")
-    except Exception:
-        return ""
-
-
-def main() -> int:
-    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
-    totals = {
-        "files": 0,
-        "long_v_if_expressions": 0,
-        "generic_name_hits": 0,
-        "watch_mentions": 0,
-        "dense_comment_files": 0,
+def score_text(src: str) -> dict:
+    return {
+        'long_inline_events': len(re.findall(r'@\w+="[^"]{35,}"', src)),
+        'complex_conditions': len(re.findall(r'v-(?:if|show)="[^"]*(?:&&|\|\|)[^"]*(?:&&|\|\|)', src)),
+        'generic_names': len(re.findall(r'\b(?:const|let|var)\s+(?:data|list|info|res|temp)\b', src)),
+        'tutorial_comments': len(re.findall(r'//.*(?:TODO: add actual|placeholder)', src, flags=re.IGNORECASE)),
     }
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        if any(part in IGNORE_DIRS for part in path.parts):
-            continue
-        if path.suffix not in TARGET_SUFFIXES:
-            continue
-        text = read_text(path)
-        totals["files"] += 1
-        totals["long_v_if_expressions"] += len(re.findall(r'v-if=\"[^\"]{40,}\"', text))
-        totals["generic_name_hits"] += len(re.findall(r"\b(?:data|list|item|info|obj|res|result|temp|flag)\b", text))
-        totals["watch_mentions"] += len(re.findall(r"\bwatch\b", text))
-        comment_lines = [line for line in text.splitlines() if line.strip().startswith("//") or line.strip().startswith("/*")]
-        if len(comment_lines) >= 8:
-            totals["dense_comment_files"] += 1
-    print(json.dumps(totals, ensure_ascii=False, indent=2))
-    return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+def main() -> None:
+    parser = argparse.ArgumentParser(description='Recheck project style fit and manual validation points.')
+    parser.add_argument('root', nargs='?', default='.')
+    parser.add_argument('--output', default='style-driven-recheck.md')
+    args = parser.parse_args()
+
+    root = Path(args.root)
+    summary = {'files_checked': 0, 'signals': {'long_inline_events': 0, 'complex_conditions': 0, 'generic_names': 0, 'tutorial_comments': 0}}
+    suspect_files: list[str] = []
+
+    for path in root.rglob('*'):
+        if not path.is_file() or path.suffix not in {'.vue', '.js', '.ts', '.css', '.scss'}:
+            continue
+        if any(part in {'node_modules', 'dist', '.git', 'build'} for part in path.parts):
+            continue
+        src = path.read_text(encoding='utf-8', errors='ignore')
+        metrics = score_text(src)
+        summary['files_checked'] += 1
+        for key, value in metrics.items():
+            summary['signals'][key] += value
+        if any(value > 0 for value in metrics.values()):
+            suspect_files.append(str(path))
+
+    lines = [
+        '# Style-Driven Recheck',
+        '',
+        '## 总体情况',
+        f"- 检查文件数：{summary['files_checked']}",
+        f"- 长内联事件数量：{summary['signals']['long_inline_events']}",
+        f"- 复杂模板条件数量：{summary['signals']['complex_conditions']}",
+        f"- 泛化命名声明数量：{summary['signals']['generic_names']}",
+        f"- 教程式注释信号数量：{summary['signals']['tutorial_comments']}",
+        '',
+        '## 建议人工验证点',
+        '- 页面打开、查询、重置、提交主流程',
+        '- props / emits 是否保持一致',
+        '- watch / computed / lifecycle 是否按预期触发',
+        '- 请求参数与错误提示是否保持不变',
+        '',
+        '## 需要优先人工复审的文件',
+    ]
+    for item in suspect_files[:30]:
+        lines.append(f'- {item}')
+
+    Path(args.output).write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,423 +1,478 @@
-# Vue Remove AI Refiner 使用说明
+# Vue Business Code Refiner
 
-## 1. 这个 Skill 是做什么的
+一个面向 **Vue 项目业务代码精修** 的 Skill。
 
-这个 Skill 用于在 **Vue 项目目录** 中，对 **业务逻辑相关代码** 做一轮“审查友好”的代码精修。
-
-它的目标是：
-
-- 自动识别项目技术栈
-- 聚焦业务代码，尽量跳过基础设施/构建/配置代码
-- 先输出详细的分文件改造规划
-- 再按规划执行代码风格整理
-- 改造后再做一次复检
-
-它遵循这些约束：
-
-- **不改变业务逻辑**
-- **不改变页面交互**
-- **不改变接口协议**
-- **不改变整体架构**
-- 只做表达层、结构层、可读性层面的整理
+它不是简单套用通用规范，而是先从你过去 **明确是手写** 的 Vue 项目里学习稳定风格，再把这套风格沉淀成可复用的 **profile + rules**，然后用于目标项目的 **规划、patch、直改、复检**。
 
 ---
 
-## 2. 适用项目
+## 这版能做什么
 
-当前主要面向：
+### 1. 学习你的历史手写风格
+支持从 **一个或多个** 历史 Vue 项目中学习：
 
-- Vue 2 / Vue 3 项目
-- JS / TS 项目
-- Options API / Composition API / 混合项目
-- 常见目录结构下的前端业务项目
+- `.vue`
+- `.js`
+- `.ts`
+- `.css`
+- `.scss`
 
-Skill 会自行分析技术栈，不需要你提前手工说明。
+重点学习这些维度：
+
+- `.vue` 文件块顺序
+- 命名习惯
+- 模板层复杂度与条件下沉习惯
+- Options API / Composition API 组织方式
+- 注释密度与注释目的
+- CSS / SCSS 命名、嵌套、状态类与块级组织方式
+- 业务表达更偏“线性流程”还是“细碎抽象”
+
+### 2. 生成可复用的风格画像
+Skill 会生成：
+
+```text
+.style-profile/
+├── style-profile.json
+├── style-profile.md
+├── rewrite-rules.json
+├── rewrite-rules.md
+├── compatibility.json
+└── compatibility-report.md
+```
+
+### 3. 按 profile 规划目标项目
+会生成：
+
+```text
+style-driven-plan.md
+style-driven-plan.json
+```
+
+规划会细到每个文件，包括：
+
+- 文件角色
+- 优先级
+- 当前问题
+- 可应用的风格规则
+- 具体改造动作
+- 风险提示
+- 验证建议
+
+### 4. 按 profile 做 patch 或低风险直改
+这版增强了 `apply_refactor.py`：
+
+- 支持读取 `style-profile`、`rewrite-rules`、`style-driven-plan`
+- 能按目标文件的角色和上下文做更稳的低风险命名收敛
+- 会删除明显复述型注释
+- 会整理 import 与主体逻辑间空行
+- 会对过长模板内联事件做保守收敛
+- 会生成每个文件的改造报告
+
+产物：
+
+```text
+apply-refactor-report.jsonl
+```
+
+### 5. 做 style-fit + 逻辑风险复检
+会生成：
+
+```text
+style-driven-recheck.md
+```
 
 ---
 
-## 3. 推荐放置方式
+## 核心约束
 
-把 `skill.zip` 解压后，放到你的项目目录中，或者在能访问项目代码的环境里使用。
+这个 Skill 必须始终遵守：
 
-推荐目录示例：
+- 不改业务逻辑
+- 不改页面交互
+- 不改接口协议
+- 不改整体架构
+- 不做大规模目录迁移
+- 不把项目强行改造成一套通用模板风格
+- 学习风格，但不继承样本里的明显脏代码、历史兼容 hack 或低质量包袱
+
+它只做这些层面的改造：
+
+- 命名
+- 条件表达
+- 模板薄化
+- 组件内部组织
+- 注释密度治理
+- CSS / SCSS 组织与嵌套
+- 小范围重复逻辑收敛
+- 与历史手写风格的贴合
+
+---
+
+## 最推荐的使用方式：VS Code + Codex
+
+### 推荐目录结构
 
 ```text
 your-project/
-├── src/
-├── package.json
-├── vite.config.ts
-├── vue.config.js
-└── vue-business-code-refiner/
-    ├── SKILL.md
-    ├── scripts/
-    └── references/
+├── AGENTS.md
+├── vue-business-code-refiner/
+│   ├── SKILL.md
+│   ├── README.md
+│   ├── scripts/
+│   └── references/
+├── old-handwritten-project-a/
+├── old-handwritten-project-b/
+└── target-project/
 ```
 
-如果你不是要把 Skill 真正放进项目仓库，也可以单独存放，只要运行时能读取到项目目录即可。
+### 推荐的 `AGENTS.md`
 
----
+在项目根目录放一个 `AGENTS.md`：
 
-## 4. 触发语
+```md
+当任务涉及 Vue 业务代码精修、历史手写风格学习、style profile 生成、按 profile 改造目标项目时，优先按 ./vue-business-code-refiner/SKILL.md 执行。
+必须先学习 profile，再规划，再实施，再复检。
+不得改变业务逻辑、交互、接口协议或整体架构。
+```
 
-以下说法都可以触发这个 Skill：
+### 最短提示词
 
-- 帮我分析这个 Vue 项目并给出详细改造计划
-- 帮我做业务代码精修
-- 减少ai
-- 去ai
-- 去除ai化
-- 去ai改造
-- 软著改造
-- 先规划，再按文件执行改造
-- 输出 patch，不要直接修改文件
-- 帮我复检这次改造结果
-
-虽然触发语中包含“减少ai / 去ai / 软著改造”等说法，但 Skill 的实际行为会收敛为：
-
-- **代码可读性提升**
-- **风格一致性提升**
-- **审查友好重构**
-- **业务表达自然化整理**
-
----
-
-## 5. 三种运行模式
-
-### 模式一：规划模式
-
-适合先看方案、不直接动代码的场景。
-
-#### 作用
-
-- 扫描项目
-- 分析技术栈
-- 识别业务代码范围
-- 输出问题清单
-- 给出详细的分文件实施计划
-
-#### 适合什么时候用
-
-- 第一次接入项目
-- 想先看哪些文件要改
-- 想先评估风险
-- 想先确认改造范围
-
-#### 示例提示词
+#### 先学习历史风格
 
 ```text
-请先进入规划模式，分析当前 Vue 项目，识别业务代码范围，并输出详细的分文件实施计划。不要直接修改文件。
+请读取 ./vue-business-code-refiner/SKILL.md，先学习 old-handwritten-project-a 和 old-handwritten-project-b 的手写风格，生成可复用的 style-profile 和 rewrite-rules。
 ```
 
----
-
-### 模式二：实施模式
-
-按规划开始真正改代码。
-
-实施模式支持两种方式：
-
-#### B：直接改文件
-
-适合你已经接受规划，希望直接修改项目源码。
-
-示例提示词：
+#### 再输出目标项目的分文件计划
 
 ```text
-按刚才的规划进入实施模式，直接修改文件，但不要改变业务逻辑、交互和架构。
+请基于已有 style-profile，分析 target-project，输出尽可能详细的分文件实施计划，不要直接改代码。
 ```
 
-#### C：生成 patch / diff
-
-适合你想先 review，再决定是否应用。
-
-示例提示词：
+#### 再 patch 高风险文件
 
 ```text
-按刚才的规划进入实施模式，使用 patch 模式输出修改建议，不要直接写入文件。
+请基于已有 style-profile，先用 patch 模式处理 target-project 中的 P0 和 P1 文件，并说明每个文件应用了哪些风格规则。
 ```
 
----
-
-### 模式三：复检模式
-
-适合改造完成后做质量回看。
-
-#### 作用
-
-- 重新扫描项目
-- 对比改造前后的问题收敛情况
-- 输出改善项、剩余项和风险点
-- 给出建议人工验证点
-
-#### 示例提示词
+#### 最后复检
 
 ```text
-请进入复检模式，检查这轮改造后的项目，输出改善情况、剩余问题和需要人工验证的点。
+请对照 style-profile 复检 target-project，输出风格贴合度、剩余偏差和建议人工验证点。
 ```
 
 ---
 
-## 6. 推荐使用流程
+## 能不能直接让 AI 读取 `SKILL.md` 然后执行
 
-建议按下面顺序使用。
-
-### 第一步：先做规划
-
-先让 Skill 扫描项目，并输出：
-
-- 技术栈识别结果
-- 业务代码文件清单
-- 高优先级改造文件
-- 分文件详细实施计划
-- 每个文件的风险和验证建议
-
-推荐提示词：
-
-```text
-分析当前项目，先做规划，不要直接改代码。请输出尽可能详细的分文件实施计划，重点只做代码风格和表达层整理，不改变业务逻辑和交互。
-```
-
----
-
-### 第二步：选择执行方式
-
-看完规划后再选：
-
-- 想安全一点：选 **patch 模式**
-- 想快一点：选 **直接改文件模式**
-
-推荐优先级：
-
-- 核心页面、核心流程文件：优先用 patch
-- 次要页面、风险较低组件：可直接改文件
-
----
-
-### 第三步：分批实施
-
-不要一次性改完整个项目。
-
-推荐按批次推进：
-
-1. 核心业务页面
-2. 高频业务组件
-3. 业务状态逻辑
-4. 与页面耦合较深的 API 适配层
-5. 次要业务文件
-
-这样更容易控制风险，也更方便人工 review。
-
----
-
-### 第四步：做复检
-
-改造完成后，再跑一轮复检。
-
-建议重点检查：
-
-- 页面打开是否正常
-- 查询/重置/提交是否正常
-- 弹窗开关是否正常
-- 表格刷新是否正常
-- 条件渲染是否正常
-- watch / computed 行为是否正常
-- props / emits 是否正常
-- 接口参数是否保持不变
-
----
-
-## 7. Skill 重点会改哪些内容
-
-这个 Skill 主要会处理下面这些方面。
-
-### 1）命名
+可以。
 
 例如：
 
-- 变量命名过泛
-- 函数命名语义不清
-- 布尔值命名不直观
-- 同类数据命名不一致
+```text
+请读取 ./vue-business-code-refiner/SKILL.md，然后按里面的流程执行。先学习历史项目风格，再规划 target-project，不要直接改文件。
+```
 
-### 2）结构
+但更稳的做法仍然是：
 
-例如：
+1. 把 Skill 放进仓库
+2. 在项目根目录放 `AGENTS.md`
+3. 再让 AI 按 `AGENTS.md + SKILL.md` 执行
 
-- 单文件职责过重
-- 函数过长
-- 逻辑分段不清
-- 判断分支堆叠
+一句话总结：
 
-### 3）表达方式
-
-例如：
-
-- 条件写法过于复杂
-- 中间变量过多或过少
-- 代码阅读节奏不自然
-- 同类逻辑表达方式不统一
-
-### 4）Vue 模板
-
-例如：
-
-- 模板条件过长
-- 行内表达式太复杂
-- 事件绑定过长
-- 重复片段可读性差
-
-### 5）响应式逻辑
-
-例如：
-
-- watch 里堆流程
-- computed 语义不清
-- 生命周期逻辑拥挤
-- ref/reactive 粒度混乱
-
-### 6）注释
-
-例如：
-
-- 删除复述代码的注释
-- 保留有业务约束意义的注释
-- 补充必要但缺失的关键业务注释
+- **临时试跑**：可以直接让 AI 读 `SKILL.md`
+- **团队长期使用**：建议 `AGENTS.md + SKILL.md`
 
 ---
 
-## 8. Skill 不会做什么
+## 典型工作流
 
-为了保证安全，这个 Skill 默认不会做这些事：
+### Workflow 1：风格学习
 
-- 不重构整体架构
-- 不批量迁移目录
-- 不改接口字段
-- 不改 props / emits 协议
-- 不改页面流程
-- 不随意删除看起来“多余”的响应式逻辑
-- 不把项目改造成另一套代码组织方式
+输入：一个或多个历史手写项目。
 
-如果你真的需要更大范围的结构重整，应该单独发起一次明确任务，而不是混在这类精修里一起做。
+目标：学习稳定风格，而不是把历史代码当模板照搬。
 
----
+### Workflow 2：风格驱动规划
 
-## 9. 典型使用示例
+输入：
 
-### 示例 1：先规划
+- 已存在的 `style-profile`
+- 一个目标项目
 
-```text
-请分析当前 Vue 项目，聚焦业务代码，先输出详细的分文件实施计划。不要修改文件。
-```
+目标：输出详细分文件计划，不直接改文件。
 
-### 示例 2：按 patch 方式处理高风险页面
+### Workflow 3：风格驱动实施
 
-```text
-请根据规划，先处理 P0 和 P1 文件，使用 patch 模式输出修改建议，不要直接写入文件。
-```
+支持两种模式：
 
-### 示例 3：直接改次要业务组件
+#### patch 模式
+先生成 diff，适合：
 
-```text
-请根据规划，直接修改低风险业务组件文件，只做表达层和风格层优化，不改变逻辑。
-```
+- 核心页面
+- 表单主流程
+- 权限页面
+- 多 watch / computed 联动文件
 
-### 示例 4：改完后复检
+#### write 模式
+直接改低风险文件，适合：
 
-```text
-请对当前项目进行复检，输出这轮改造完成了哪些项、还剩哪些问题、哪些页面需要人工回归验证。
-```
+- 次要业务组件
+- 表达层简单的业务页面
+- 样式整理文件
 
----
+### Workflow 4：风格驱动复检
 
-## 10. 推荐的人机协作方式
+目标：
 
-为了效果更稳，建议这样配合：
-
-### 你负责确认
-
-- 哪些目录属于业务代码
-- 哪些页面是核心流程
-- 哪些文件风险最高
-- 是否允许直接改文件
-
-### Skill 负责完成
-
-- 技术栈识别
-- 分文件问题分析
-- 改造计划生成
-- patch 或代码改写
-- 改造后复检
-
-推荐方式是：
-
-- **先规划**
-- **再按批次执行**
-- **核心文件优先 patch review**
-- **最后统一复检**
+- 检查风格贴合度
+- 检查剩余偏差
+- 检查逻辑边界风险
+- 给出人工回归建议
 
 ---
 
-## 11. 注意事项
+## 主要脚本说明
 
-### 1. 先备份或使用版本控制
+### `scripts/detect_stack.py`
+识别目标项目技术栈：
 
-在直接改文件模式下，建议你先保证项目有可回滚版本。
+- Vue 版本
+- JS / TS
+- Options / Composition / Mixed
+- 状态管理
+- 构建工具
+- UI 库
 
-### 2. 不建议第一次就全量执行
+### `scripts/classify_files.py`
+识别业务代码候选文件，并输出：
 
-先从一批核心文件试跑，再逐步扩大范围。
+- 文件角色
+- 优先级
+- 原因
+- 评分
 
-### 3. 核心业务页面优先人工 review
+### `scripts/learn_style_profile.py`
+从多个历史项目学习风格，输出：
 
-即便 Skill 只做风格和表达层整理，核心流程页面仍建议人工复查。
+- `style-profile.json`
+- `style-profile.md`
 
-### 4. watch / 生命周期 / 表单联动要重点验证
+### `scripts/build_style_rules.py`
+把风格画像转成：
 
-这些地方最容易在“看似没改逻辑”的情况下出现细微行为变化。
+- 强规则
+- 中规则
+- 弱偏好
+- 禁忌模式
 
-### 5. patch 模式更适合大项目
+### `scripts/map_style_compatibility.py`
+比较样本项目风格与目标项目技术栈，输出：
 
-如果项目较大、涉及多人协作，优先用 patch 模式更稳妥。
+- compatibility level
+- 可安全迁移项
+- 需要谨慎迁移项
+
+### `scripts/build_plan.py`
+基于分类结果、rules 和 compatibility 生成：
+
+- `style-driven-plan.md`
+- `style-driven-plan.json`
+
+### `scripts/apply_refactor.py`
+增强版改写器。
+
+#### 当前能力
+- 读取 rules / profile / plan
+- 做更稳的局部命名改造
+- 删除明显复述型注释
+- 收敛部分模板内联事件
+- 输出逐文件改造报告
+
+#### 当前定位
+它仍然是 **低风险、保守型** 自动改写器。
+
+它适合做：
+- patch 预处理
+- 低风险文件直改
+- 大改前的第一轮粗整理
+
+它不应该直接承担：
+- 大规模结构重构
+- 深层业务逻辑拆分
+- watch / lifecycle 大迁移
+- 复杂模板逻辑重建
+
+### `scripts/recheck_project.py`
+输出：
+
+- 剩余明显偏差
+- 风格拟合情况
+- 高风险文件提醒
+- 建议人工验证点
 
 ---
 
-## 12. 一套推荐指令模板
+## 这版 `apply_refactor.py` 的增强点
 
-你可以直接复制下面这组流程使用。
+相比骨架版，这版新增了：
 
-### A. 先规划
+### 1. profile-aware 命名收敛
+会结合：
+
+- 文件路径
+- 文件角色
+- 样本风格规则
+- 局部上下文
+
+对明显空泛命名做更保守的局部重命名，例如：
+
+- `res -> response`
+- `list -> items / rows / listData`
+- `data -> formData / pageData / payloadData`
+- `info -> detailInfo`
+
+### 2. 冗余注释清理
+会删除一些明显复述代码的注释，例如：
+
+- `// 获取数据`
+- `// 处理数据`
+- `// 提交表单`
+- `// 初始化`
+
+### 3. 模板内联事件收敛
+对过长内联事件做保守收敛，但会在报告里提醒你人工确认。
+
+### 4. 逐文件报告
+每次执行会生成：
 
 ```text
-分析当前 Vue 项目，自动识别技术栈，聚焦业务代码，排除基础设施和配置类文件。先不要修改代码，只输出尽可能详细的分文件实施计划，重点做代码风格、表达层、可维护性整理，不改变业务逻辑、交互和架构。
+apply-refactor-report.jsonl
 ```
 
-### B. 再 patch 执行
+字段包括：
 
-```text
-根据刚才的规划，先处理 P0 和 P1 文件，采用 patch 模式输出修改建议。每个文件都说明改动目的、风险点和验证建议。
+- `changed`
+- `applied_rules`
+- `renames`
+- `manual_followups`
+- `high_risk`
+
+这很适合团队做二次 review。
+
+---
+
+## 一套推荐命令顺序
+
+> 下面是脚本层面的最小命令示例。你可以直接让 AI 按 `SKILL.md` 自动调用，也可以自己手动执行。
+
+### 1）识别目标项目技术栈
+
+```bash
+python scripts/detect_stack.py ./target-project > ./target-project/target-stack.json
 ```
 
-### C. 或直接改文件
+### 2）学习历史手写风格
 
-```text
-根据刚才的规划，开始分批直接修改低风险业务文件。每处理完一批，都输出修改摘要、风险提示和建议验证点。
+```bash
+python scripts/learn_style_profile.py ./old-handwritten-project-a ./old-handwritten-project-b --output-dir ./target-project/.style-profile
 ```
 
-### D. 最后复检
+### 3）生成改写规则
 
-```text
-请对当前项目做复检，输出本轮改造的完成情况、改善项、剩余问题和建议人工回归点。
+```bash
+python scripts/build_style_rules.py ./target-project/.style-profile/style-profile.json
+```
+
+### 4）识别目标项目业务代码
+
+```bash
+python scripts/classify_files.py ./target-project --output ./target-project/classified.json
+```
+
+### 5）兼容性判断
+
+```bash
+python scripts/map_style_compatibility.py ./target-project/.style-profile/style-profile.json ./target-project/target-stack.json --output-dir ./target-project/.style-profile
+```
+
+### 6）生成详细分文件计划
+
+```bash
+python scripts/build_plan.py ./target-project/classified.json ./target-project/.style-profile/rewrite-rules.json ./target-project/.style-profile/compatibility.json --output-md ./target-project/style-driven-plan.md --output-json ./target-project/style-driven-plan.json
+```
+
+### 7）先 patch 高风险文件
+
+```bash
+python scripts/apply_refactor.py patch ./target-project/src/views/Example.vue --rules ./target-project/.style-profile/rewrite-rules.json --profile ./target-project/.style-profile/style-profile.json --plan ./target-project/style-driven-plan.json --report-file ./target-project/apply-refactor-report.jsonl
+```
+
+### 8）再写回低风险文件
+
+```bash
+python scripts/apply_refactor.py write ./target-project/src/components/LowRisk.vue --rules ./target-project/.style-profile/rewrite-rules.json --profile ./target-project/.style-profile/style-profile.json --plan ./target-project/style-driven-plan.json --report-file ./target-project/apply-refactor-report.jsonl
+```
+
+### 9）最后复检
+
+```bash
+python scripts/recheck_project.py ./target-project ./target-project/.style-profile/style-profile.json --output ./target-project/style-driven-recheck.md
 ```
 
 ---
 
-## 13. 结论
+## 最推荐的团队使用方式
 
-这个 Skill 最适合的用法不是“一次性全改”，而是：
+### 第一步：先学习 profile
+沉淀一份团队认可的手写风格画像。
 
-- 先识别项目结构
-- 再出详细规划
-- 再分批实施
-- 最后统一复检
+### 第二步：先规划，不改代码
+先看计划和风险，避免直接全量重写。
 
-这样既能保证代码整理效果，也更容易控制风险。
+### 第三步：核心文件先 patch
+先让人 review diff。
+
+### 第四步：低风险文件再 write
+控制改动范围。
+
+### 第五步：统一复检
+确认风格贴合度与关键逻辑边界。
+
+---
+
+## 当前已知边界
+
+这版虽然比骨架版强很多，但仍然是 **保守、渐进** 的实现。
+
+它现在还不追求这些能力：
+
+- AST 级别的深度安全重构
+- 复杂模板条件自动下沉成 script 具名表达式
+- 深层 watch / computed / lifecycle 重组
+- 大规模 SCSS 结构重排
+- 跨文件风格统一重命名
+
+如果你下一步要继续增强，最值得做的是：
+
+1. AST 级 JS / Vue script 改写
+2. 更强的 template 条件提取器
+3. 更强的 SCSS 块级重排器
+4. 更细的“按样本项目权重学习”能力
+5. 更强的 patch 解释器
+
+---
+
+## 最后结论
+
+这个 Skill 的最佳用法不是“一次性全改”，而是：
+
+1. 先学习你的历史手写风格
+2. 生成 profile + rules
+3. 先做详细计划
+4. 高风险文件先 patch
+5. 低风险文件再 write
+6. 最后统一复检
+
+这样既能尽量贴近你的真实手写风格，也更容易控制风险。

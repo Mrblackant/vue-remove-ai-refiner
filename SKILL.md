@@ -1,192 +1,241 @@
 ---
 name: vue-business-code-refiner
-description: refine vue business code without changing business logic, interaction behavior, api contracts, or overall architecture. use when the user wants a detailed refactor plan, per-file implementation plan, patch generation, or safe code-style improvements for vue projects in the current project directory. this skill is especially relevant for requests about reducing generic or mechanical code patterns, improving maintainability, standardizing naming and control flow, or requests phrased as “减少ai”, “去ai”, “去除ai化”, “去ai改造”, or “软著改造”. treat those phrases as requests for code refinement and review-readiness, not for deception or audit evasion.
+description: learn a reusable handwritten style profile from one or more past vue projects, then use that profile to plan, patch, or apply review-friendly business-code refinements in another vue project. use when the user wants to analyze vue/js/css/scss code style, build a personal style profile, align a target project to that learned style, generate detailed per-file plans, produce patch or direct edits, or recheck style fit. also triggers on phrases such as 减少ai, 去ai, 去除ai化, 去ai改造, 软著改造, but the workflow must stay focused on readability, consistency, maintainability, and style-fit without changing business logic, interaction, api contracts, or overall architecture.
 ---
 
-# Vue Remove AI Refiner
+# Vue Business Code Refiner
 
-## Overview
+Use this skill for Vue repositories when the task is to learn a user's prior handwritten coding style, store that style as a reusable profile, and then use the profile to drive planning, patch generation, direct edits, and rechecks on a target project.
 
-Use this skill to inspect a Vue project in the current working directory, identify business-facing code, build a detailed refactor plan, and optionally apply low-risk style and maintainability improvements. Keep all behavior, data flow, API contracts, routes, state semantics, and user interactions unchanged.
+## Workflow selector
 
-Follow this sequence:
+Choose exactly one workflow first:
 
-1. Detect the stack and collect candidate business files.
-2. Build a project overview and classify files by role and priority.
-3. Produce a detailed refactor plan before making edits.
-4. If the user wants execution, choose either direct-write or patch mode.
-5. Recheck the project and summarize completed changes, remaining issues, and validation points.
+1. **Style learning workflow** if the user provides one or more handwritten sample projects.
+2. **Style-driven planning workflow** if a style profile already exists and the user wants a detailed plan only.
+3. **Style-driven implementation workflow** if a style profile already exists and the user wants patch or direct edits.
+4. **Style-driven recheck workflow** if a target project was already modified and needs fit/risk review.
 
-## Operating principles
+If no style profile exists yet, do not skip learning. Learn first.
 
-- Preserve behavior first. Do not change business logic, interaction flow, visible copy, route behavior, emitted events, prop contracts, or request/response field semantics.
-- Prefer the smallest change that improves readability or maintainability.
-- Work on business code first. Ignore generated files, build files, dependencies, and broad architecture refactors unless the user explicitly asks.
-- For risky files, default to patch mode unless the user explicitly chooses direct-write.
-- Always explain the intent of each file-level change.
-- When uncertain whether a change is semantic, do not apply it automatically. Flag it in the plan instead.
+## Non-negotiable constraints
 
-## Workflow decision tree
+Always preserve these constraints:
 
-### Planning only
+- Do not change business logic.
+- Do not change page interaction.
+- Do not change API contracts.
+- Do not change overall architecture.
+- Do not introduce large-scale directory migrations.
+- Do not replace native project patterns with generic best-practice templates.
+- Learn style, but do not inherit obvious defects, stale hacks, or low-quality noise.
 
-Use this path when the user asks for a plan, assessment, detailed steps, or per-file recommendations.
+## Preferred execution order
 
-1. Run `scripts/detect_stack.py .`
-2. Run `scripts/classify_files.py .`
-3. Run `scripts/build_plan.py .`
-4. Return a structured report using the planning format below.
+Use this default sequence unless the user explicitly asks otherwise:
 
-### Planning plus execution
+1. Run `scripts/detect_stack.py` on sample projects and target projects.
+2. Run `scripts/classify_files.py` to find business-code candidates.
+3. Run `scripts/learn_style_profile.py` on sample projects.
+4. Run `scripts/build_style_rules.py` on the generated profile.
+5. Run `scripts/map_style_compatibility.py` between the learned profile and the target project.
+6. Run `scripts/build_plan.py` before any edits.
+7. If the user wants changes, run `scripts/apply_refactor.py` in `patch` or `write` mode.
+8. Run `scripts/recheck_project.py` after edits.
 
-Use this path when the user wants edits after planning.
+## Style learning workflow
 
-1. Run the planning workflow first.
-2. Confirm the execution mode from the request:
-   - direct-write → run `scripts/apply_refactor.py . --mode write`
-   - patch/diff → run `scripts/apply_refactor.py . --mode patch`
-3. Re-run `scripts/recheck_project.py .`
-4. Summarize what changed, what was intentionally left alone, and what still needs review.
+### Inputs
 
-## Business-file selection rules
+Expect one or more sample project roots that the user considers handwritten. Treat them as high-signal style sources, not as literal code templates.
 
-Prioritize these areas:
+### Sample filtering
 
-- `src/views/**`
-- `src/pages/**`
-- `src/components/**` that are clearly business-specific
-- `src/composables/**` with domain logic
-- `src/store/**` or `src/stores/**` with business state logic
-- `src/api/**` that directly supports business pages
-- `src/utils/**` only when utilities encode business behavior
+Learn primarily from these file types:
 
-Usually exclude these unless the user explicitly includes them:
+- `.vue`
+- `.js`
+- `.ts`
+- `.css`
+- `.scss`
 
-- `node_modules/**`
-- `dist/**`
-- `coverage/**`
-- `build/**`
-- `scripts/**`
-- generated code
-- framework bootstrap files
-- broad architecture wrappers
-- static resources and localization bundles
+Prefer these directories when they exist:
 
-## Analysis dimensions
+- `src/views`
+- `src/pages`
+- `src/components`
+- `src/composables`
+- `src/store`
+- `src/stores`
+- `src/api`
+- `src/utils`
+- `src/styles`
 
-When planning or rechecking, evaluate files across these dimensions:
+Ignore these by default unless the user explicitly opts in:
 
-1. Naming clarity
-   - generic names like `data`, `list`, `item`, `res`, `obj`, `temp`
-   - boolean names that do not read as conditions
-   - inconsistent naming for similar concepts in the same file
-2. Control-flow readability
-   - deep nesting
-   - missing guard clauses or early returns
-   - long chains of conditions in templates or methods
-3. Function structure
-   - overly large methods or `setup()` blocks
-   - repeated stages without grouping
-   - unnecessary intermediate variables
-4. Vue-specific readability
-   - complex inline template expressions
-   - `watch` blocks carrying too much business flow
-   - unclear separation between source state, derived state, and side effects
-5. Comment quality
-   - comments that simply restate code
-   - missing comments for business constraints or compatibility reasons
-6. Consistency
-   - different patterns for similar requests, forms, lists, or status handling
+- `node_modules`
+- `dist`
+- `coverage`
+- `build`
+- `scripts`
+- generated files
+- copied third-party code
+- mock data dumps
+- large static configs
 
-Do not label code as AI-generated. Describe issues as generic, mechanical, template-like, noisy, inconsistent, or hard to maintain.
+If the user mentions that some sample directories are cleaner or more representative, weight them more heavily.
 
-## Safe refactor boundaries
+### What to learn
 
-Allowed:
+Learn style in layers, not as a single fuzzy vibe. Read [references/style-learning-guide.md](references/style-learning-guide.md) and [references/vue-style-dimensions.md](references/vue-style-dimensions.md) before summarizing.
 
-- Rename local variables, local functions, and computed values for clarity.
-- Reorder code blocks for readability when it does not affect behavior.
-- Extract clearly repeated local expressions into named local helpers.
-- Move heavy inline template expressions into named computed values or methods.
-- Replace deep nesting with guard clauses where semantics are unchanged.
-- Remove low-value comments and add high-value business-context comments.
-- Standardize similar patterns inside the same file or tightly related business files.
+Extract at least these dimensions:
 
-Not allowed automatically:
+- file structure order
+- import grouping habits
+- naming patterns for variables, functions, booleans, collections
+- template complexity tolerance and condition-lifting habits
+- Options API or Composition API organization habits
+- watch/computed/lifecycle usage habits
+- comment density and comment intent
+- CSS/SCSS naming, nesting, spacing, and state-class habits
+- abstraction tolerance and local-vs-shared refactor preference
 
-- Changing public component props or emits
-- Changing route paths or navigation behavior
-- Changing API parameter or response shapes
-- Changing store semantics
-- Introducing new framework abstractions across the codebase
-- Large-scale directory moves
-- Rewriting business logic under the guise of cleanup
+### Required outputs from learning
 
-## Output format for planning
+Always generate both:
 
-Use this structure:
+- a machine-readable `style-profile.json`
+- a human-readable `style-profile.md`
 
-### 1. Project overview
+Then run `scripts/build_style_rules.py` to generate:
 
-- stack summary
-- primary business-code locations
-- recommended execution mode for this project
+- `rewrite-rules.json`
+- `rewrite-rules.md`
 
-### 2. Priority breakdown
+The rules must distinguish:
 
-- p0: high-value, high-risk business files
-- p1: main flow pages and business components
-- p2: supporting components and local utilities
-- p3: optional polish
+- **strong rules**: stable patterns that should usually be imitated
+- **medium rules**: common patterns worth preferring
+- **weak preferences**: soft style choices to use when convenient
+- **anti-patterns**: patterns that should be avoided even if they occasionally appeared in samples
 
-### 3. Per-file implementation plan
+Do not treat one-off code quirks as stable style.
 
-For each file include:
+## Style-driven planning workflow
 
-- path
-- role
+Before planning, read:
+
+- `rewrite-rules.md`
+- `references/planning-template.md`
+- `references/style-compatibility-guide.md`
+- `references/risk-checklist.md`
+
+Then:
+
+1. analyze the target stack
+2. classify business-code files
+3. compare target stack to learned stack with `scripts/map_style_compatibility.py`
+4. decide which style rules transfer cleanly, partially, or not at all
+5. generate a detailed per-file plan
+
+### Per-file plan requirements
+
+For every selected file, include:
+
+- file path
+- role label
 - risk level
+- priority level
 - current issues
-- refactor goals
-- concrete actions
-- validation checkpoints
+- applicable learned style rules
+- non-transferable sample rules if the stacks differ
+- concrete rewrite actions
+- style-fit target
+- validation checklist
 
-### 4. Cross-file rules
+Use the exact report structure from [references/planning-template.md](references/planning-template.md).
 
-List the conventions that should stay consistent across the edited set.
+## Style-driven implementation workflow
 
-### 5. Deferred items
+Before editing, always read the planning output and `rewrite-rules.md`.
 
-List changes that were intentionally not made because they may alter behavior or architecture.
+### Mode selection
 
-## Output format for execution summaries
+- Use `patch` mode for higher-risk files or when the user asks for review first.
+- Use `write` mode only when the user explicitly allows direct file edits.
 
-For each execution batch include:
+### Editing rules
 
-- edited files
-- mode used: write or patch
-- what changed in each file
-- why the change is behavior-preserving
-- manual review checklist
-- next recommended batch
+Edit expression, organization, and style fit only. Typical allowed actions:
 
-## Output format for recheck
+- rename vague identifiers to business-meaningful identifiers
+- lift complex template conditions into named script-level expressions
+- reorganize long functions into clearer phases without changing behavior
+- simplify repeated condition branches
+- normalize comment density to match the learned style
+- reorganize CSS/SCSS blocks to match learned grouping and nesting habits
+- unify small local patterns when the learned style consistently prefers one version
 
-Include:
+Typical disallowed actions:
 
-- files analyzed
-- issues resolved
-- issues still open
-- risky areas needing smoke tests
-- consistency improvements observed
+- changing business decisions
+- changing state flow or side-effect timing without strong evidence that behavior is identical
+- converting between Options API and Composition API just to imitate style
+- extracting framework-level abstractions
+- mass-normalizing everything into a generic style guide
 
-## Scripts and references
+### Implementation output
 
-- Use `scripts/detect_stack.py` for stack detection.
-- Use `scripts/classify_files.py` to inventory and prioritize business files.
-- Use `scripts/build_plan.py` to create the detailed plan.
-- Use `scripts/apply_refactor.py` to generate patch proposals or apply low-risk edits.
-- Use `scripts/recheck_project.py` after editing.
-- Read `references/vue-refactor-rules.md` for detailed refactor rules.
-- Read `references/planning-template.md` when the user wants a highly detailed plan.
-- Read `references/risk-checklist.md` before execution and before the final summary.
+For each edited file, report:
+
+- why it was selected
+- which learned rules were applied
+- which learned rules were intentionally skipped
+- risk notes
+- validation points
+
+## Style-driven recheck workflow
+
+Read `rewrite-rules.md` and `references/risk-checklist.md`, then run `scripts/recheck_project.py`.
+
+Recheck must report both:
+
+- **logic safety**: likely unchanged vs areas needing manual verification
+- **style fit**: naming fit, template fit, organization fit, reactive-pattern fit, style-sheet fit, comment fit
+
+Use a clear list of:
+
+- completed improvements
+- remaining drift from learned style
+- suspect files
+- recommended manual smoke tests
+
+## Required filenames and persistence
+
+When learning style, prefer saving generated profile files in a visible project-local folder such as:
+
+- `.style-profile/style-profile.json`
+- `.style-profile/style-profile.md`
+- `.style-profile/rewrite-rules.json`
+- `.style-profile/rewrite-rules.md`
+- `.style-profile/compatibility-report.md`
+
+If the user already has a profile, update it in place instead of creating duplicate variants unless the user asks for multiple named profiles.
+
+## Sample prompts to support
+
+- 学习我之前这几个手写 vue 项目的风格，生成一个可复用的 profile 文件。
+- 按已有 style profile，先给我这个项目做详细的分文件改造计划。
+- 用 patch 模式按 profile 改造这个 vue 项目。
+- 直接改低风险文件，但必须遵守已有 style profile。
+- 对照 style profile 复检这轮改造，看看还有哪些文件风格偏差较大。
+
+## Resources
+
+- Style learning dimensions: [references/vue-style-dimensions.md](references/vue-style-dimensions.md)
+- Style extraction process: [references/style-learning-guide.md](references/style-learning-guide.md)
+- Compatibility transfer rules: [references/style-compatibility-guide.md](references/style-compatibility-guide.md)
+- Planning output template: [references/planning-template.md](references/planning-template.md)
+- Rewrite rule template: [references/rewrite-rules-template.md](references/rewrite-rules-template.md)
+- Recheck and risk checklist: [references/risk-checklist.md](references/risk-checklist.md)
